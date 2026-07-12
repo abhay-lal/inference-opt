@@ -68,6 +68,9 @@ class OnnxRuntimeBackend(InferenceBackend):
         onnx_path = self._export()
         self.tokenizer = load_tokenizer(self.model_id)
 
+        # We use the CPU execution provider; report the device honestly.
+        self.device = torch.device("cpu")
+
         options = ort.SessionOptions()
         # Enable all graph rewrites incl. extended fusions (attention, GELU).
         options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL

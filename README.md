@@ -51,7 +51,9 @@ You get a table of p50/p95/p99 latency, throughput, model size, and
 *agreement* (accuracy proxy vs. the FP32 baseline) per batch size. Things to
 notice:
 
-- `naive` vs `baseline`: what forgetting `inference_mode` costs.
+- `naive` vs `baseline`: on GPU/MPS the *latency* difference is often within
+  noise — autograd's real cost at inference is the activation graph held in
+  memory (and it grows with batch size). On CPU the latency gap is visible.
 - `quant-dynamic` runs on CPU yet often beats FP32 on an accelerator for
   batch size 1 — small-batch inference is overhead-bound, not compute-bound.
 - `onnx` usually wins on CPU: operator fusion + no Python in the hot path.
