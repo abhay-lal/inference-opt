@@ -5,6 +5,7 @@ numpy>=1.26
 
 # ONNX export + runtime backend
 onnx>=1.16
+onnxscript>=0.2
 onnxruntime>=1.19
 
 # Serving

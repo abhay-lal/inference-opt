@@ -13,6 +13,8 @@ Why teams do this in production:
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import torch
 
@@ -36,22 +38,27 @@ class OnnxRuntimeBackend(InferenceBackend):
 
         model = load_model(self.model_id, device="cpu")
         tokenizer = load_tokenizer(self.model_id)
-        sample = tokenizer("sample input", return_tensors="pt")
+        sample = dict(tokenizer("sample input", return_tensors="pt"))
+        # Tokenizers can emit inputs the model doesn't take (e.g.
+        # token_type_ids for DistilBERT); keep only real forward() args.
+        forward_params = inspect.signature(model.forward).parameters
+        sample = {k: v for k, v in sample.items() if k in forward_params}
         input_names = list(sample.keys())  # e.g. input_ids, attention_mask
 
-        # Dynamic axes let one exported graph serve any batch size and
+        # Dynamic shapes let one exported graph serve any batch size and
         # sequence length instead of being frozen to the sample's shape.
-        dynamic_axes = {name: {0: "batch", 1: "sequence"} for name in input_names}
-        dynamic_axes["logits"] = {0: "batch"}
+        dynamic = torch.export.Dim.DYNAMIC
+        dynamic_shapes = {name: {0: dynamic, 1: dynamic} for name in input_names}
 
         torch.onnx.export(
             model,
-            args=(dict(sample),),
+            args=(),
+            kwargs=sample,
             f=str(onnx_path),
             input_names=input_names,
             output_names=["logits"],
-            dynamic_axes=dynamic_axes,
-            opset_version=17,
+            dynamic_shapes=dynamic_shapes,
+            opset_version=18,
         )
         return str(onnx_path)
 

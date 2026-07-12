@@ -29,6 +29,15 @@ class DynamicQuantizedBackend(InferenceBackend):
     description = "INT8 dynamic quantization of Linear layers (CPU)"
 
     def _load(self) -> None:
+        # Quantized kernels come from per-architecture libraries: fbgemm on
+        # x86, qnnpack on ARM (incl. Apple Silicon). Pick whatever this
+        # build supports; without this, ops fail with "didn't find engine".
+        supported = torch.backends.quantized.supported_engines
+        for engine in ("fbgemm", "qnnpack"):
+            if engine in supported:
+                torch.backends.quantized.engine = engine
+                break
+
         self.tokenizer = load_tokenizer(self.model_id)
         model = load_model(self.model_id, device="cpu")
         # Replace every nn.Linear with a dynamically-quantized INT8 version.
